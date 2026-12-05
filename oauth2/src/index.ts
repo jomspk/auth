@@ -20,7 +20,7 @@ const PORT = 8000;
 app.use(
     session({
         store: new RedisStore({ client: redisClient}),
-        secret: process.env.SESSION_SECRET ?? "dev-secret",
+        secret: process.env.SESSION_SECRET ?? "secret",
         name: "auth_session",
         resave: false,
         saveUninitialized: false,
@@ -41,9 +41,9 @@ app.use(
 // 認可サーバーはリクエストを検証し、必須パラメータが全て存在し有効であることを確認する。
 // 有効であれば、リソースオーナーを認証し、認可の判断を得る
 app.get("/oauth2/authorize", (req, res) => {
-    const {response_type, client_id, redirect_uri, scope} = req.query;
+    const {response_type, client_id, redirect_uri, scope, state} = req.query;
     try {
-        if (!client_id || !redirect_uri || !response_type || !scope) {
+        if (!client_id || !redirect_uri || !response_type || !scope || !state) {
             throw new Error("invalid_request");
         }
         const client = getClient(String(client_id));
@@ -64,8 +64,8 @@ app.get("/oauth2/authorize", (req, res) => {
         }
         req.session.authRequest = {
             clientId: String(client_id),
-            redirectUri: String(redirect_uri),
             scope: String(scope),
+            state: String(state)
         }
         res.sendFile(path.join(import.meta.dirname, "..", "views", "authorize.html"));
     } catch (error) {
@@ -83,8 +83,7 @@ app.post("/oauth2/authorize", (req, res) => {
         if (!authRequest) {
             throw new Error("invalid_request");
         }
-        const {clientId, scope} = authRequest;
-        console.log(scope);
+        const {clientId, scope, state} = authRequest;
         delete req.session.authRequest;
         const client = getClient(String(clientId));
         const callbackUrl = new URL(client.redirect_uri);
@@ -100,7 +99,7 @@ app.post("/oauth2/authorize", (req, res) => {
         }
         addAuthCode(String(clientId), authCode);
         callbackUrl.searchParams.set("code", code);
-        console.log(callbackUrl.toString());
+        callbackUrl.searchParams.set("state", state);
         res.redirect(callbackUrl.toString());
     } catch (error) {
         const message = error instanceof Error ? error.message : "Unauthorized";

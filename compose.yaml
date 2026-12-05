@@ -19,7 +19,7 @@ services:
       - redis
     environment:
       - REDIS_URL=redis://redis:6379
-      - SESSION_SECRET=prod-secret
+      - SESSION_SECRET=secret
     restart: unless-stopped
   client:
     build:
@@ -35,7 +35,7 @@ services:
       - AUTH_SERVER_PUBLIC_URL=http://localhost:8000/
       - AUTH_SERVER_INTERNAL_URL=http://oauth2:8000/
       - REDIS_URL=redis://redis:6379
-      - SESSION_SECRET=prod-secret
+      - SESSION_SECRET=secret
     restart: unless-stopped
 volumes:
   redis_data:
