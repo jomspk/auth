@@ -1,12 +1,16 @@
 import express from "express";
 import {config} from "../../config.js";
 import path from "path";
+import { sessionMiddleware } from "../middleware/session.js";
+import crypto from "node:crypto";
 
 const AUTH_SERVER_PUBLIC_URL = process.env.AUTH_SERVER_PUBLIC_URL ?? "http://localhost:8000/";
 const AUTH_SERVER_INTERNAL_URL = process.env.AUTH_SERVER_INTERNAL_URL ?? "http://localhost:8000/";
 
 const router = express.Router();
+router.use(sessionMiddleware);
 
+const newToken = () => crypto.randomBytes(32).toString("base64url");
 // RFC6749 4.1.1節
 // GETメソッド
 // application/x-www-form-urlencoded形式で送信
@@ -15,12 +19,15 @@ const router = express.Router();
 // client_id (REQUIRED)
 // redirect_uri (OPTIONAL)
 // scope (OPTIONAL)
-router.get("/auth/login", (_, res) => {
+router.get("/auth/login", (req, res) => {
     const redirectUri = new URL(AUTH_SERVER_PUBLIC_URL + "oauth2/authorize");
+    const state = newToken();
     redirectUri.searchParams.append("response_type", "code");
     redirectUri.searchParams.append("client_id", config.client_id);
     redirectUri.searchParams.append("redirect_uri", config.redirect_uri);
     redirectUri.searchParams.append("scope", "read write");
+    redirectUri.searchParams.append("state", state);
+    req.session.state = state;
     res.redirect(redirectUri.toString());
 })
 

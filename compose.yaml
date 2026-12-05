@@ -30,9 +30,12 @@ services:
       - "3000:3000"
     depends_on:
       - oauth2
+      - redis
     environment:
       - AUTH_SERVER_PUBLIC_URL=http://localhost:8000/
       - AUTH_SERVER_INTERNAL_URL=http://oauth2:8000/
+      - REDIS_URL=redis://redis:6379
+      - SESSION_SECRET=prod-secret
     restart: unless-stopped
 volumes:
   redis_data:
