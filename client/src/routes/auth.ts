@@ -47,8 +47,11 @@ router.get("/auth/login", (req, res) => {
 
 // コロン文字を含むUserIdは無効
 router.get("/auth/callback", async (req, res) => {
-    const {code, error} = req.query;
+    const {code, state, error} = req.query;
     if(error) {
+        return res.sendFile(path.join(import.meta.dirname, "..", "views", "error.html"));
+    }
+    if(state !== req.session.state) {
         return res.sendFile(path.join(import.meta.dirname, "..", "views", "error.html"));
     }
     const userPass = Buffer.from(`${config.client_id}:${config.client_secret}`).toString("base64");
